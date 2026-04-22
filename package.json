@@ -1,0 +1,18 @@
+{
+  "name": "crawler-demo",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "login": "tsx scripts/login.ts",
+    "download": "tsx scripts/download.ts",
+    "inspect": "tsx scripts/inspect.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.43.0",
+    "@types/node": "^20.12.0",
+    "dotenv": "^16.4.5",
+    "playwright": "^1.43.0",
+    "tsx": "^4.7.3",
+    "typescript": "^5.4.5"
+  }
+}

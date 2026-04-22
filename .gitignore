@@ -1,0 +1,10 @@
+node_modules/
+auth/
+output/
+.env
+dist/
+.venv/
+.DS_Store
+.ruff_cache/
+*.swp
+*.swo
