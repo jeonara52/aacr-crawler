@@ -2,18 +2,18 @@
 
 help:
 	@printf "Available targets:\n"
-	@printf "  make preinstall                              # install npm deps and Playwright browser\n"
-	@printf "  make setup                                   # preinstall + create .env if missing\n"
-	@printf "  make login                                   # save login session\n"
+	@printf "  make preinstall\n"
+	@printf "  make setup\n"
+	@printf "  make login\n"
 	@printf "  make download MEETING=21436 PRESENTATION=3389\n"
 	@printf "  make download-debug MEETING=21436 PRESENTATION=3389\n"
-	@printf "  make scrape-links MEETING=21436              # collect all poster links\n"
-	@printf "  make scrape-links-first5 MEETING=21436       # test first 5 links\n"
-	@printf "  make scrape-links-two-scrolls MEETING=21436  # test after two scrolls\n"
-	@printf "  make download-batch MEETING=21436            # sequential batch download with resume\n"
-	@printf "  make download-batch-debug MEETING=21436      # batch download with browser visible\n"
-	@printf "  make pre-commit-install                      # install git hook\n"
-	@printf "  make pre-commit-run                          # run hooks for all files\n"
+	@printf "  make scrape-links MEETING=21436\n"
+	@printf "  make scrape-links-first5 MEETING=21436\n"
+	@printf "  make scrape-links-two-scrolls MEETING=21436\n"
+	@printf "  make download-batch MEETING=21436\n"
+	@printf "  make download-batch-debug MEETING=21436\n"
+	@printf "  make pre-commit-install\n"
+	@printf "  make pre-commit-run\n"
 
 preinstall:
 	npm install

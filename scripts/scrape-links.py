@@ -141,8 +141,18 @@ def parse_expected_count(page: Any) -> int | None:
 
 def extract_loaded_links(page: Any, meeting: str) -> list[dict[str, str]]:
     hrefs = page.evaluate(
-        """() => Array.from(document.querySelectorAll('a[href]'))
-            .map((anchor) => anchor.getAttribute('href'))
+        """() => Array.from(document.querySelectorAll('.result.gallery-item.card'))
+            .map((card) => {
+                const thumbnail = card.querySelector('img.thumbnail');
+                const src = thumbnail?.getAttribute('src')?.trim() ?? '';
+                if (!src) {
+                    return null;
+                }
+
+                const anchor = card.querySelector('a[href*="/Presentation/"]');
+                const href = anchor?.getAttribute('href');
+                return typeof href === 'string' && href.length > 0 ? href : null;
+            })
             .filter((href) => typeof href === 'string' && href.length > 0)"""
     )
 
