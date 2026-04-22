@@ -55,6 +55,28 @@ def save_json(path: Path, payload: dict[str, Any]) -> None:
     )
 
 
+def print_progress(
+    *,
+    stage: str,
+    current: int,
+    total: int,
+    presentation: str | None = None,
+    completed: int | None = None,
+    failed: int | None = None,
+    skipped: int | None = None,
+) -> None:
+    parts = [f"[진행] stage={stage}", f"current={current}", f"total={total}"]
+    if presentation:
+        parts.append(f"presentation={presentation}")
+    if completed is not None:
+        parts.append(f"completed={completed}")
+    if failed is not None:
+        parts.append(f"failed={failed}")
+    if skipped is not None:
+        parts.append(f"skipped={skipped}")
+    print(" ".join(parts))
+
+
 def get_progress_path(meeting: str) -> Path:
     return OUTPUT_ROOT / meeting / "download-progress.json"
 
@@ -193,6 +215,18 @@ def main() -> None:
     )
     print(f"[정보] progress={progress_path}")
 
+    completed_count = 0
+    failed_count = 0
+    skipped_count = 0
+    print_progress(
+        stage="batch-start",
+        current=0,
+        total=len(work_items),
+        completed=completed_count,
+        failed=failed_count,
+        skipped=skipped_count,
+    )
+
     for order, (index, item) in enumerate(work_items, start=1):
         meeting = str(item.get("meeting") or args.meeting)
         presentation = str(item.get("presentation") or "")
@@ -202,7 +236,17 @@ def main() -> None:
 
         png_path = get_png_path(meeting, presentation)
         if png_path.exists():
+            skipped_count += 1
             print(f"[건너뜀] [{order}/{len(work_items)}] 이미 존재: {presentation}")
+            print_progress(
+                stage="batch-skip",
+                current=order,
+                total=len(work_items),
+                presentation=presentation,
+                completed=completed_count,
+                failed=failed_count,
+                skipped=skipped_count,
+            )
             update_progress(
                 progress,
                 meeting=meeting,
@@ -215,8 +259,14 @@ def main() -> None:
             save_json(progress_path, progress)
             continue
 
-        print(
-            f"[진행] [{order}/{len(work_items)}] index={index} presentation={presentation}"
+        print_progress(
+            stage="batch-download",
+            current=order,
+            total=len(work_items),
+            presentation=presentation,
+            completed=completed_count,
+            failed=failed_count,
+            skipped=skipped_count,
         )
         update_progress(
             progress,
@@ -229,20 +279,41 @@ def main() -> None:
 
         return_code = run_download(meeting, presentation, args.headful)
         if return_code != 0:
+            failed_count += 1
             print(
                 f"[오류] 다운로드 실패: presentation={presentation} exit_code={return_code}"
+            )
+            print_progress(
+                stage="batch-failed",
+                current=order,
+                total=len(work_items),
+                presentation=presentation,
+                completed=completed_count,
+                failed=failed_count,
+                skipped=skipped_count,
             )
             update_progress(
                 progress,
                 meeting=meeting,
                 links_file=links_path,
                 total=len(presentations),
+                attempted_index=index,
                 failed_presentation=presentation,
             )
             save_json(progress_path, progress)
-            raise SystemExit(return_code)
+            continue
 
+        completed_count += 1
         print(f"[완료] [{order}/{len(work_items)}] presentation={presentation}")
+        print_progress(
+            stage="batch-complete",
+            current=order,
+            total=len(work_items),
+            presentation=presentation,
+            completed=completed_count,
+            failed=failed_count,
+            skipped=skipped_count,
+        )
         update_progress(
             progress,
             meeting=meeting,
@@ -254,6 +325,14 @@ def main() -> None:
         save_json(progress_path, progress)
 
     print("[완료] 배치 다운로드 종료")
+    print_progress(
+        stage="batch-finished",
+        current=len(work_items),
+        total=len(work_items),
+        completed=completed_count,
+        failed=failed_count,
+        skipped=skipped_count,
+    )
 
 
 if __name__ == "__main__":

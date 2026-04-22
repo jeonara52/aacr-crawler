@@ -1,4 +1,4 @@
-.PHONY: help preinstall setup env login download download-debug scrape-links scrape-links-first5 scrape-links-two-scrolls download-batch download-batch-debug pre-commit-install pre-commit-run
+.PHONY: help preinstall setup env login download download-debug scrape-links scrape-links-first5 scrape-links-two-scrolls download-batch download-batch-debug scrape-and-download pre-commit-install pre-commit-run
 
 help:
 	@printf "Available targets:\n"
@@ -12,6 +12,7 @@ help:
 	@printf "  make scrape-links-two-scrolls MEETING=21436\n"
 	@printf "  make download-batch MEETING=21436\n"
 	@printf "  make download-batch-debug MEETING=21436\n"
+	@printf "  make scrape-and-download MEETING=21436\n"
 	@printf "  make pre-commit-install\n"
 	@printf "  make pre-commit-run\n"
 
@@ -78,6 +79,14 @@ download-batch-debug:
 		exit 1; \
 	fi
 	python3 scripts/download-batch.py $(MEETING) --headful
+
+scrape-and-download:
+	@if [ -z "$(MEETING)" ]; then \
+		printf "Usage: make scrape-and-download MEETING=<meeting>\n"; \
+		exit 1; \
+	fi
+	$(MAKE) scrape-links MEETING=$(MEETING)
+	$(MAKE) download-batch MEETING=$(MEETING)
 
 pre-commit-install:
 	pre-commit install

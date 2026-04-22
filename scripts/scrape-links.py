@@ -115,6 +115,28 @@ def dedupe_links(items: list[dict[str, str]]) -> list[dict[str, str]]:
     return deduped
 
 
+def print_progress(
+    *,
+    stage: str,
+    current_count: int,
+    expected_count: int | None,
+    scroll_index: int | None = None,
+    delta: int | None = None,
+    stable_cycles: int | None = None,
+) -> None:
+    parts = [f"[진행] stage={stage}"]
+    if scroll_index is not None:
+        parts.append(f"scroll={scroll_index}")
+    parts.append(f"count={current_count}")
+    if expected_count is not None:
+        parts.append(f"expected={expected_count}")
+    if delta is not None:
+        parts.append(f"delta={delta}")
+    if stable_cycles is not None:
+        parts.append(f"stable={stable_cycles}")
+    print(" ".join(parts))
+
+
 def parse_expected_count(page: Any) -> int | None:
     text = page.evaluate(
         r"""() => {
@@ -198,6 +220,10 @@ def collect_first5(
     page: Any, meeting: str
 ) -> tuple[list[dict[str, str]], dict[str, Any]]:
     links = extract_loaded_links(page, meeting)
+    expected_count = parse_expected_count(page)
+    print_progress(
+        stage="first5", current_count=len(links), expected_count=expected_count
+    )
     limited = links[:5]
     return limited, {
         "stage": "first5",
@@ -212,9 +238,21 @@ def collect_two_scrolls(
 ) -> tuple[list[dict[str, str]], dict[str, Any]]:
     history: list[dict[str, int]] = []
     links = extract_loaded_links(page, meeting)
-    for _ in range(2):
+    expected_count = parse_expected_count(page)
+    print_progress(
+        stage="two-scrolls", current_count=len(links), expected_count=expected_count
+    )
+    for scroll_index in range(2):
         history.append(scroll_once(page, settle_ms))
+        before_count = len(links)
         links = dedupe_links(links + extract_loaded_links(page, meeting))
+        print_progress(
+            stage="two-scrolls",
+            scroll_index=scroll_index + 1,
+            current_count=len(links),
+            expected_count=expected_count,
+            delta=len(links) - before_count,
+        )
     return links, {
         "stage": "two-scrolls",
         "loaded_link_count": len(links),
@@ -231,6 +269,10 @@ def collect_full(
     all_links = extract_loaded_links(page, meeting)
     stable_cycles = 0
     scroll_history: list[dict[str, int]] = []
+
+    print_progress(
+        stage="full", current_count=len(all_links), expected_count=expected_count
+    )
 
     for scroll_index in range(max_scrolls):
         if expected_count is not None and len(all_links) >= expected_count:
@@ -253,6 +295,15 @@ def collect_full(
             stable_cycles += 1
         else:
             stable_cycles = 0
+
+        print_progress(
+            stage="full",
+            scroll_index=scroll_index + 1,
+            current_count=after_count,
+            expected_count=expected_count,
+            delta=after_count - before_count,
+            stable_cycles=stable_cycles,
+        )
 
         if stable_cycles >= stable_scrolls:
             break
